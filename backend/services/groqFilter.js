@@ -4,50 +4,73 @@ const groq = new Groq({
   apiKey: process.env.GROQ_API_KEY
 });
 
-async function isRealDisasterNews(article) {
-  const prompt = `Kamu adalah filter berita bencana alam Indonesia.
+async function analyzeArticle(article) {
+  const prompt = `Kamu adalah analis berita bencana alam Indonesia yang sangat ketat.
 
-Tugasmu: Tentukan apakah artikel berikut adalah berita tentang KEJADIAN BENCANA yang sedang terjadi atau baru saja terjadi.
+Tugasmu: Tentukan apakah artikel ini melaporkan KEJADIAN BENCANA YANG SEDANG atau BARU TERJADI.
 
-Jawab HANYA dengan "YA" atau "TIDAK". Jangan tambahkan kata-kata lain.
+PENTING: Kamu harus sangat ketat. Kalau ragu, jawab isDisaster: false.
 
-Kriteria LOLOS (jawab YA):
-- Bencana sedang terjadi atau baru terjadi (banjir, gempa, kebakaran, longsor, tsunami, puting beliung)
-- Ada korban, kerusakan, atau warga terdampak
-- Ada evakuasi atau pengungsian
+LOLOS (isDisaster: true) HANYA jika SEMUA kriteria ini terpenuhi:
+- Bencana baru terjadi dalam 1-2 hari terakhir
+- Melaporkan kejadian langsung: banjir merendam, gempa mengguncang, kebakaran berkobar, longsor menimpa
+- Ada evakuasi, pengungsian, atau warga terpaksa meninggalkan rumah
+- Berdampak pada lebih dari 1 keluarga/rumah
 
-Kriteria TIDAK LOLOS (jawab TIDAK):
-- Berita pemulihan/penanganan pasca bencana
-- Berita investigasi/sidang/hukum terkait bencana
-- Berita profil orang atau pejabat
-- Berita kunjungan pejabat ke lokasi bencana
-- Berita opini, analisis, atau kilas balik
-- Berita yang hanya menyebut kata bencana tapi bukan kejadian nyata
-- Berita bisnis/ekonomi yang kebetulan menyebut bencana
+TIDAK LOLOS (isDisaster: false) jika artikel tentang:
+- Investigasi, sidang, pemeriksaan saksi, atau proses hukum
+- Operasi pencarian/penyelamatan yang sudah selesai atau ditutup
+- Pemulihan, pembersihan, atau rehabilitasi pasca bencana
+- Kunjungan pejabat, bantuan, atau tinjauan lokasi
+- Pencemaran lingkungan akibat bencana yang sudah terjadi
+- Profil orang, wawancara, atau kesaksian
+- Analisis, opini, atau pelajaran dari bencana
+- Berita tindak lanjut apapun setelah bencana terjadi
 
 Artikel:
 Judul: ${article.title}
 Konten: ${article.content}
 
-Jawaban (YA/TIDAK):`;
+Jawab HANYA dengan JSON berikut, tanpa teks lain:
+{
+  "isDisaster": true/false,
+  "terdampak": "angka dan satuan jika ada, contoh: 3.944 KK atau 1.505 orang, null jika tidak ada",
+  "korban": "jumlah korban jiwa jika ada, contoh: 2 orang meninggal, null jika tidak ada",
+  "pengungsi": "jumlah pengungsi jika ada, contoh: 200 jiwa mengungsi, null jika tidak ada"
+}`;
 
   try {
     const completion = await groq.chat.completions.create({
       messages: [{ role: "user", content: prompt }],
       model: "llama-3.1-8b-instant",
-      max_tokens: 5,
+      max_tokens: 150,
       temperature: 0
     });
 
-    const response = completion.choices[0]?.message?.content?.trim().toUpperCase();
-    console.log(`🤖 Groq response: ${response}`);
-    return response.startsWith("YA");
+    const raw = completion.choices[0]?.message?.content?.trim();
+    console.log(`🤖 Groq response: ${raw}`);
+
+    // Parse JSON response
+    const clean = raw.replace(/```json|```/g, "").trim();
+    const result = JSON.parse(clean);
+
+    return {
+      isDisaster: result.isDisaster === true,
+      impact: {
+        terdampak: result.terdampak || null,
+        korban: result.korban || null,
+        pengungsi: result.pengungsi || null
+      }
+    };
 
   } catch (err) {
     console.error("❌ Groq error:", err.message);
-    // Kalau Groq error, loloskan artikel biar tidak ada yang terlewat
-    return true;
+    // Kalau error, loloskan artikel tanpa data dampak
+    return {
+      isDisaster: true,
+      impact: { terdampak: null, korban: null, pengungsi: null }
+    };
   }
 }
 
-module.exports = { isRealDisasterNews };
+module.exports = { analyzeArticle };
