@@ -8,20 +8,16 @@ module.exports = [
     url: "https://www.cnnindonesia.com/nasional/rss",
   },
   {
-    name: "ANTARA – Top News",
+    name: "ANTARA News",
     url: "https://www.antaranews.com/rss/top-news",
   },
   {
-    name: "Detik - Berita",
+    name: "Detik",
     url: "https://news.detik.com/berita/rss",
   },
   {
     name: "Liputan 6",
     url: "https://feed.liputan6.com/rss/news",
-  },
-  {
-    name: "ANTARA – Top News",
-    url: "https://www.antaranews.com/rss/top-news",
   },
   {
     name: "Kumparan News",

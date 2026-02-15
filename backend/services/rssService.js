@@ -1,6 +1,33 @@
 const Parser = require("rss-parser");
-const parser = new Parser();
+const parser = new Parser({
+  customFields: {
+    item: [
+      ["media:content", "mediaContent"],
+      ["media:thumbnail", "mediaThumbnail"],
+      ["enclosure", "enclosure"]
+    ]
+  }
+});
 const sources = require("../config/sources");
+
+function extractImage(item) {
+  // Coba ambil gambar dari berbagai field RSS
+  if (item.mediaContent && item.mediaContent.$) {
+    return item.mediaContent.$.url || null;
+  }
+  if (item.mediaThumbnail && item.mediaThumbnail.$) {
+    return item.mediaThumbnail.$.url || null;
+  }
+  if (item.enclosure && item.enclosure.url) {
+    return item.enclosure.url || null;
+  }
+  // Coba extract dari content HTML
+  if (item.content) {
+    const match = item.content.match(/<img[^>]+src="([^">]+)"/);
+    if (match) return match[1];
+  }
+  return null;
+}
 
 async function fetchAllFeeds() {
   let allArticles = [];
@@ -14,7 +41,8 @@ async function fetchAllFeeds() {
         content: item.contentSnippet || "",
         link: item.link,
         pubDate: item.pubDate,
-        source: source.name
+        source: source.name,
+        image: extractImage(item) // ← tambah field gambar
       }));
 
       allArticles = allArticles.concat(formatted);

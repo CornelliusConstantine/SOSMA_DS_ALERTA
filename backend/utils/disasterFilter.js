@@ -8,7 +8,34 @@ const jakartaKeywords = [
   "jakarta pusat"
 ];
 
-// Keywords
+// Daftar kota/kabupaten Indonesia
+const cityKeywords = [
+  "aceh", "medan", "padang", "pekanbaru", "batam", "jambi", "palembang",
+  "bengkulu", "bandar lampung", "pangkal pinang", "tanjung pinang",
+  "bandung", "bogor", "bekasi", "depok", "cirebon", "sukabumi", "tasikmalaya",
+  "semarang", "solo", "surakarta", "yogyakarta", "magelang", "kudus", "pekalongan",
+  "surabaya", "malang", "sidoarjo", "gresik", "mojokerto", "kediri", "blitar",
+  "jember", "banyuwangi", "madiun", "ponorogo", "tulungagung", "probolinggo",
+  "denpasar", "bali", "mataram", "lombok", "kupang", "ntt",
+  "pontianak", "palangkaraya", "banjarmasin", "samarinda", "balikpapan",
+  "manado", "gorontalo", "palu", "kendari", "makassar", "parepare",
+  "ambon", "ternate", "jayapura", "sorong", "manokwari",
+  "serang", "tangerang", "tangsel", "cilegon",
+  "karawang", "purwakarta", "subang", "garut", "cianjur", "bandung barat",
+  "tapteng", "tapanuli", "nias", "simeulue", "mentawai",
+  "flores", "sumbawa", "bima", "dompu"
+];
+
+function extractCity(text) {
+  for (const city of cityKeywords) {
+    if (text.includes(city)) {
+      return city.split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+    }
+  }
+  return null;
+}
+
+// Keyword yang HARUS ada → menandakan benar-benar kejadian bencana
 const disasterTriggers = {
   banjir: [
     "banjir merendam",
@@ -76,32 +103,31 @@ const disasterTriggers = {
   ]
 };
 
-// excluded words
-
+// Keyword yang langsung EXCLUDE artikel → pasti bukan berita bencana
 const excludeKeywords = [
-  // konteks non-bencana
+  // Konteks non-bencana
   "cuan", "untung", "keuntungan", "omzet", "penjualan",
   "harga", "pasar", "bisnis", "investasi", "saham",
 
-  // profil orang
+  // Berita profil/orang
   "profil", "biografi", "biodata", "perjalanan karier",
   "mundur", "pensiun", "dilantik", "dilantik sebagai",
   "ajukan pensiun", "resign",
 
-  // budaya/hiburan
+  // Berita budaya/hiburan
   "jelang imlek", "lebaran", "ramadhan", "natal",
   "festival", "konser", "film", "wisata",
 
-  // olahraga
+  // Berita olahraga
   "pertandingan", "skor", "gol", "liga",
 
-  // kiasan/non-literal
+  // Konteks kiasan/non-literal
   "banjir dukungan", "banjir hadiah", "banjir order",
   "banjir peminat", "banjir penonton", "banjir komentar",
   "banjir cuan", "banjir promo",
   "panas dingin", "angin segar", "api semangat",
 
-  // opini/analisis bukan kejadian
+  // Berita opini/analisis bukan kejadian
   "tips menghadapi", "cara menghindari", "panduan",
   "sejarah", "mengenang", "peringatan hari"
 ];
@@ -129,13 +155,23 @@ function classifyArticles(articles) {
       // Kalau tidak ada trigger spesifik, buang artikel
       if (!disasterType) return null;
 
-      // Cek lokasi Jakarta
+      // Cek lokasi
       const isJakarta = jakartaKeywords.some(word => text.includes(word));
+      const cityName = extractCity(text);
+
+      let locationTag;
+      if (isJakarta) {
+        locationTag = "Jakarta";
+      } else if (cityName) {
+        locationTag = cityName;
+      } else {
+        locationTag = "Indonesia";
+      }
 
       return {
         ...article,
         disasterType,
-        locationTag: isJakarta ? "Jakarta" : "Non-Jakarta"
+        locationTag
       };
     })
     .filter(Boolean);

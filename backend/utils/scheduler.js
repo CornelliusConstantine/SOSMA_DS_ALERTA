@@ -1,9 +1,9 @@
 const { fetchAllFeeds } = require("../services/rssService");
 const { classifyArticles } = require("./disasterFilter");
-const { sendDisasterAlert } = require("../services/telegramService");
-const { isRealDisasterNews } = require("../services/groqFilter"); // ← ganti ke Groq
+const { sendDisasterAlert } = require("../services/discordService"); // ← Discord
+const { isRealDisasterNews } = require("../services/groqFilter");
 
-const sentArticles = new Set(); // Menyimpan link yang sudah dikirim
+const sentArticles = new Set();
 
 async function checkAndAlert() {
   console.log("🔍 Checking RSS feeds...");
@@ -15,25 +15,22 @@ async function checkAndAlert() {
     console.log(`📰 ${disasterNews.length} artikel lolos filter keyword`);
 
     for (const article of disasterNews) {
-      // Cek apakah artikel sudah pernah dikirim
       if (sentArticles.has(article.link)) continue;
 
-      // Filter dengan Gemini AI
-      console.log(`🤖 Checking with Gemini: ${article.title}`);
+      console.log(`🤖 Checking with Groq: ${article.title}`);
       const isReal = await isRealDisasterNews(article);
 
       if (!isReal) {
-        console.log(`⏭️ Skipped (not real disaster): ${article.title}`);
-        sentArticles.add(article.link); // Tandai sudah diproses
+        console.log(`⏭️  Skipped: ${article.title}`);
+        sentArticles.add(article.link);
         continue;
       }
 
-      // Kirim ke Telegram
       await sendDisasterAlert(article);
       sentArticles.add(article.link);
       console.log(`✅ Sent: ${article.title}`);
 
-      // Jeda 3 detik antar pesan agar tidak spam
+      // 3 secs timeout
       await new Promise(r => setTimeout(r, 3000));
     }
 
@@ -44,7 +41,7 @@ async function checkAndAlert() {
 
 function startScheduler(intervalMinutes = 5) {
   console.log(`🕐 Scheduler started, checking every ${intervalMinutes} minutes`);
-  checkAndAlert(); // Langsung cek saat pertama jalan
+  checkAndAlert();
   setInterval(checkAndAlert, intervalMinutes * 60 * 1000);
 }
 
