@@ -13,19 +13,32 @@ PENTING: Kamu harus sangat ketat. Kalau ragu, jawab isDisaster: false.
 
 LOLOS (isDisaster: true) HANYA jika SEMUA kriteria ini terpenuhi:
 - Bencana baru terjadi dalam 1-2 hari terakhir
-- Melaporkan kejadian langsung: banjir merendam, gempa mengguncang, kebakaran berkobar, longsor menimpa
+- Fokus utama artikel adalah KEJADIAN bencananya, bukan siapa yang datang atau apa yang dilakukan setelahnya
 - Ada evakuasi, pengungsian, atau warga terpaksa meninggalkan rumah
 - Berdampak pada lebih dari 1 keluarga/rumah
 
 TIDAK LOLOS (isDisaster: false) jika artikel tentang:
+- Judul atau isi fokus pada kunjungan/tinjauan pejabat (presiden, menteri, gubernur, bupati, ketua MPR, kapolri, dll) ke lokasi bencana
 - Investigasi, sidang, pemeriksaan saksi, atau proses hukum
 - Operasi pencarian/penyelamatan yang sudah selesai atau ditutup
 - Pemulihan, pembersihan, atau rehabilitasi pasca bencana
-- Kunjungan pejabat, bantuan, atau tinjauan lokasi
+- Penyaluran bantuan atau distribusi logistik
 - Pencemaran lingkungan akibat bencana yang sudah terjadi
-- Profil orang, wawancara, atau kesaksian
+- Profil orang, wawancara, atau kesaksian masa lalu
 - Analisis, opini, atau pelajaran dari bencana
+- Berita sejarah atau bencana yang terjadi lebih dari 3 hari lalu
 - Berita tindak lanjut apapun setelah bencana terjadi
+
+CONTOH TIDAK LOLOS:
+- "Ketua MPR Tinjau Bencana Tanah Bergerak di Tegal" → TIDAK LOLOS (fokus ke kunjungan pejabat)
+- "Kapolri Salurkan Bantuan ke Korban Banjir" → TIDAK LOLOS (fokus ke bantuan)
+- "Basarnas Tutup Operasi Pencarian Korban Longsor" → TIDAK LOLOS (pasca bencana)
+- "Tsunami 100 Meter Hantam Ambon 352 Tahun Lalu" → TIDAK LOLOS (sejarah)
+
+CONTOH LOLOS:
+- "Banjir Merendam 17 Desa di Jember, 3.944 KK Terdampak" → LOLOS
+- "Longsor Timpa 3 Rumah di Puncak, Belasan Keluarga Mengungsi" → LOLOS
+- "Gempa M5,2 Mengguncang Sulawesi, Warga Berlarian" → LOLOS
 
 Artikel:
 Judul: ${article.title}

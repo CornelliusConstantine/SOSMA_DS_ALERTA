@@ -49,7 +49,9 @@ const disasterTriggers = {
   gempa: [
     "gempa bumi", "gempa magnitudo", "gempa berkekuatan",
     "gempa mengguncang", "gempa dirasakan", "gempa terjadi",
-    "diguncang gempa", "korban gempa", "tsunami",
+    "diguncang gempa", "korban gempa",
+    "tsunami menerjang", "tsunami melanda", "tsunami menghantam",
+    "gelombang tsunami terjadi", "peringatan tsunami dikeluarkan",
     "bmkg mencatat gempa", "pusat gempa", "kedalaman gempa",
     "gempa susulan", "bangunan roboh akibat gempa",
     "warga berlarian", "panik akibat gempa"
@@ -117,7 +119,14 @@ const excludeKeywords = [
   "1 rumah", "satu rumah", "sebuah rumah",
   "dapur terbakar", "kamar terbakar", "lapak terbakar",
 
-  // Berita opini / analisis / tips
+  // Berita sejarah / masa lalu
+  "tahun lalu", "tahun silam", "pada masa", "pernah terjadi",
+  "tercatat dalam sejarah", "kilas balik", "flashback",
+  "peristiwa", "hari ini dalam sejarah", "kesaksian warga rasakan",
+  "352 tahun", "ratusan tahun", "puluhan tahun lalu",
+  "mengenang bencana", "bencana terbesar", "bencana terparah",
+
+  // Berita sejarah / masa lalu
   "tips menghadapi", "cara menghindari", "panduan",
   "sejarah", "mengenang", "peringatan hari",
   "analisis", "opini", "kolom", "tajuk",
@@ -144,7 +153,13 @@ const excludeKeywords = [
   // Berita cuaca / peringatan (bukan kejadian)
   "bmkg keluarkan", "bmkg peringatkan", "bmkg imbau",
   "cuaca ekstrem diprediksi", "berpotensi banjir", "rawan longsor",
-  "peringatan dini"
+  "peringatan dini",
+
+  // Kunjungan pejabat
+  "tinjau bencana", "meninjau lokasi", "ketua mpr", 
+  "presiden tinjau", "menteri tinjau", "gubernur tinjau",
+  "bupati tinjau", "wali kota tinjau",
+
 ];
 
 function classifyArticles(articles) {
