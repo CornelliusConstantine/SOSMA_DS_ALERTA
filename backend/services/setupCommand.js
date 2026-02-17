@@ -45,7 +45,7 @@ async function handleSetupCommand(message) {
   saveConfig(config);
 
   const intro = isFirstSetup
-    ? `👋 Halo! Aku **Dembe**, bot pemantau bencana alam milik **BEM UNTAR**.\n\n` +
+    ? `👋 Halo! Aku **Paul**, bot pemantau bencana alam **SOSMA**.\n\n` +
       `Aku akan memantau berita bencana dari berbagai sumber RSS secara otomatis dan mengirimkan alert ke channel ini setiap kali ada bencana terdeteksi.\n\n` +
       `**Yang bisa aku lakukan:**\n` +
       `\`!summarize\` — Buat ringkasan singkat dari artikel bencana (reply ke pesan alert)\n` +
