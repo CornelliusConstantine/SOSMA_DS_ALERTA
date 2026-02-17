@@ -1,40 +1,70 @@
 const { Client, GatewayIntentBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
+const { handleFlyerCommand }     = require("./flyerCommand");
+const { handleSummarizeCommand } = require("./summarizeCommand");
+const { handleSetupCommand, getAlertChannelId, getAllAlertChannels } = require("./setupCommand");
 
 const client = new Client({
-  intents: [GatewayIntentBits.Guilds]
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.MessageContent,
+  ]
 });
 
 let isReady = false;
 
-// Fix deprecation warning: gunakan clientReady
 client.once("clientReady", () => {
   console.log(`✅ Discord bot logged in as ${client.user.tag}`);
   isReady = true;
 });
 
+// =====================
+// MESSAGE COMMANDS
+// =====================
+client.on("messageCreate", async (message) => {
+  if (message.author.bot) return;
+
+  if (message.content.startsWith("!setup")) {
+    await handleSetupCommand(message);
+    return;
+  }
+
+  if (message.reference && message.content.startsWith("!summarize")) {
+    await handleSummarizeCommand(message);
+    return;
+  }
+
+  if (message.reference && message.content.startsWith("!flyer")) {
+    await handleFlyerCommand(message);
+    return;
+  }
+});
+
 client.login(process.env.DISCORD_TOKEN);
 
+// =====================
+// COLOR & EMOJI MAP
+// =====================
 const colorMap = {
-  banjir: 0x3498db,      // Biru
-  gempa: 0xe67e22,       // Orange
-  kebakaran: 0xe74c3c,   // Merah
-  longsor: 0x8b4513,     // Coklat
-  angin: 0x95a5a6,       // Abu-abu
-  kekeringan: 0xf39c12,  // Kuning tua
-  lainnya: 0xf1c40f      // Kuning
+  banjir    : 0x3498db,
+  gempa     : 0xe67e22,
+  kebakaran : 0xe74c3c,
+  longsor   : 0x8b4513,
+  angin     : 0x95a5a6,
+  kekeringan: 0xf39c12,
+  lainnya   : 0xf1c40f
 };
 
 const emojiMap = {
-  banjir: "🌊",
-  gempa: "🌍",
-  kebakaran: "🔥",
-  longsor: "⛰️",
-  angin: "🌪️",
+  banjir    : "🌊",
+  gempa     : "🌍",
+  kebakaran : "🔥",
+  longsor   : "⛰️",
+  angin     : "🌪️",
   kekeringan: "🏜️",
-  lainnya: "⚠️"
+  lainnya   : "⚠️"
 };
 
-// Cek apakah jumlah terdampak >= threshold
 function isAboveThreshold(terdampak, threshold = 200) {
   if (!terdampak) return false;
   const match = terdampak.match(/[\d.]+/);
@@ -43,15 +73,27 @@ function isAboveThreshold(terdampak, threshold = 200) {
   return num >= threshold;
 }
 
+// =====================
+// SEND DISASTER ALERT
+// Baca channel dari botConfig.json (via getAlertChannelId())
+// Fallback ke DISCORD_CHANNEL_ID di .env kalau belum di-setup
+// =====================
 async function sendDisasterAlert(article) {
   if (!isReady) {
     await new Promise(r => setTimeout(r, 3000));
   }
 
-  const channel = await client.channels.fetch(process.env.DISCORD_CHANNEL_ID);
-  if (!channel) {
-    console.error("❌ Discord channel not found!");
-    return;
+  const allChannels = getAllAlertChannels();
+  const channelEntries = Object.entries(allChannels);
+
+  // Fallback ke .env kalau belum ada server yang setup
+  if (channelEntries.length === 0) {
+    const fallbackId = process.env.DISCORD_CHANNEL_ID;
+    if (!fallbackId) {
+      console.error("❌ Belum ada channel yang diset! Ketik !setup di channel yang diinginkan.");
+      return;
+    }
+    channelEntries.push(["fallback", fallbackId]);
   }
 
   const emoji = emojiMap[article.disasterType] || "⚠️";
@@ -59,7 +101,6 @@ async function sendDisasterAlert(article) {
   const isJakarta = article.locationTag === "Jakarta";
   const isMassive = isAboveThreshold(article.impact?.terdampak, 200);
 
-  // Tentukan mention
   let mention = null;
   if (isJakarta && isMassive) {
     mention = "@everyone 🚨 **BENCANA BESAR DI JAKARTA!**\n";
@@ -76,15 +117,14 @@ async function sendDisasterAlert(article) {
     .setDescription(article.content ? article.content.slice(0, 300) + "..." : "")
     .addFields(
       { name: "🏷️ Jenis Bencana", value: article.disasterType.toUpperCase(), inline: true },
-      { name: "📍 Lokasi", value: article.locationTag, inline: true },
-      { name: "📰 Sumber", value: article.source, inline: true }
+      { name: "📍 Lokasi",        value: article.locationTag,                inline: true },
+      { name: "📰 Sumber",        value: article.source,                     inline: true }
     );
 
-  // Tambah data dampak kalau ada
   if (article.impact) {
     const { terdampak, korban, pengungsi } = article.impact;
     if (terdampak) embed.addFields({ name: "👥 Terdampak", value: terdampak, inline: true });
-    if (korban) embed.addFields({ name: "💔 Korban", value: korban, inline: true });
+    if (korban)    embed.addFields({ name: "💔 Korban",    value: korban,    inline: true });
     if (pengungsi) embed.addFields({ name: "🏕️ Pengungsi", value: pengungsi, inline: true });
   }
 
@@ -92,9 +132,7 @@ async function sendDisasterAlert(article) {
     .setFooter({ text: "Sosma Disaster Alert" })
     .setTimestamp(article.pubDate ? new Date(article.pubDate) : new Date());
 
-  if (article.image) {
-    embed.setImage(article.image);
-  }
+  if (article.image) embed.setImage(article.image);
 
   const button = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
@@ -103,11 +141,16 @@ async function sendDisasterAlert(article) {
       .setURL(article.link)
   );
 
-  await channel.send({
-    content: mention,
-    embeds: [embed],
-    components: [button]
-  });
+  // Kirim ke semua server yang sudah di-setup
+  for (const [guildId, channelId] of channelEntries) {
+    const channel = await client.channels.fetch(channelId).catch(() => null);
+    if (!channel) {
+      console.error(`❌ Channel tidak ditemukan untuk server ${guildId}`);
+      continue;
+    }
+    await channel.send({ content: mention, embeds: [embed], components: [button] });
+    console.log(`✅ Alert dikirim ke server ${guildId}`);
+  }
 }
 
 module.exports = { sendDisasterAlert };

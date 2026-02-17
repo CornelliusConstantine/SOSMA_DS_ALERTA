@@ -9,7 +9,7 @@ module.exports = [
   },
   {
     name: "ANTARA News",
-    url: "https://www.antaranews.com/rss/top-news",
+    url: "https://www.antaranews.com/rss/top-news.xml",
   },
   {
     name: "Detik",
