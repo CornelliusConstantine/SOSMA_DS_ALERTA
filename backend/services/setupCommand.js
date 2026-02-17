@@ -24,7 +24,7 @@ function saveConfig(config) {
 // Ambil channel ID untuk server tertentu
 function getAlertChannelId(guildId) {
   const config = loadConfig();
-  return config.alertChannels?.[guildId] || process.env.DISCORD_CHANNEL_ID || null;
+  return config.alertChannels?.[guildId] || null;
 }
 
 // Ambil semua channel ID dari semua server
@@ -38,14 +38,14 @@ function getAllAlertChannels() {
 // =====================
 async function handleSetupCommand(message) {
   const config = loadConfig();
-  const isFirstSetup = !config.alertChannelId;
+  const isFirstSetup = !config.alertChannels?.[message.guild.id];
 
   if (!config.alertChannels) config.alertChannels = {};
   config.alertChannels[message.guild.id] = message.channel.id;
   saveConfig(config);
 
   const intro = isFirstSetup
-    ? `👋 Halo! Aku **Paul**, bot pemantau bencana alam **SOSMA**.\n\n` +
+    ? `👋 Halo! Aku **Dembe**, bot pemantau bencana alam milik **BEM UNTAR**.\n\n` +
       `Aku akan memantau berita bencana dari berbagai sumber RSS secara otomatis dan mengirimkan alert ke channel ini setiap kali ada bencana terdeteksi.\n\n` +
       `**Yang bisa aku lakukan:**\n` +
       `\`!summarize\` — Buat ringkasan singkat dari artikel bencana (reply ke pesan alert)\n` +

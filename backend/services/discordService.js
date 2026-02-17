@@ -2,6 +2,7 @@ const { Client, GatewayIntentBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder
 const { handleFlyerCommand }     = require("./flyerCommand");
 const { handleSummarizeCommand } = require("./summarizeCommand");
 const { handleSetupCommand, getAlertChannelId, getAllAlertChannels } = require("./setupCommand");
+// ⚠️ Sesuaikan path di atas dengan struktur folder project kamu
 
 const client = new Client({
   intents: [
@@ -76,7 +77,7 @@ function isAboveThreshold(terdampak, threshold = 200) {
 // =====================
 // SEND DISASTER ALERT
 // Baca channel dari botConfig.json (via getAlertChannelId())
-// Fallback ke DISCORD_CHANNEL_ID di .env kalau belum di-setup
+// Baca semua channel dari botConfig.json — kirim ke semua server yang sudah !setup
 // =====================
 async function sendDisasterAlert(article) {
   if (!isReady) {
@@ -86,14 +87,9 @@ async function sendDisasterAlert(article) {
   const allChannels = getAllAlertChannels();
   const channelEntries = Object.entries(allChannels);
 
-  // Fallback ke .env kalau belum ada server yang setup
   if (channelEntries.length === 0) {
-    const fallbackId = process.env.DISCORD_CHANNEL_ID;
-    if (!fallbackId) {
-      console.error("❌ Belum ada channel yang diset! Ketik !setup di channel yang diinginkan.");
-      return;
-    }
-    channelEntries.push(["fallback", fallbackId]);
+    console.warn("⚠️ Belum ada server yang menjalankan !setup. Alert tidak dikirim.");
+    return;
   }
 
   const emoji = emojiMap[article.disasterType] || "⚠️";
