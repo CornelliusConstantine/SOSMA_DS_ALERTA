@@ -73,7 +73,6 @@ function isAboveThreshold(terdampak, threshold = 200) {
 
 // SEND DISASTER ALERT
 // Baca channel dari botConfig.json (via getAlertChannelId())
-// Baca semua channel dari botConfig.json — kirim ke semua server yang sudah !setup
 
 async function sendDisasterAlert(article) {
   if (!isReady) {
@@ -137,16 +136,18 @@ async function sendDisasterAlert(article) {
       .setURL(article.link)
   );
 
-  // Kirim ke semua server yang sudah !setup
+    // deduplikasi channel ID kalau ada yang sama, kirim cuma sekali
+  const uniqueChannels = [...new Set(channelEntries.map(([_, id]) => id))];
 
-  for (const [guildId, channelId] of channelEntries) {
+  // kirim ke semua channel unik
+  for (const channelId of uniqueChannels) {
     const channel = await client.channels.fetch(channelId).catch(() => null);
     if (!channel) {
-      console.error(`❌ Channel tidak ditemukan untuk server ${guildId}`);
+      console.error(`❌ Channel ${channelId} tidak ditemukan`);
       continue;
     }
     await channel.send({ content: mention, embeds: [embed], components: [button] });
-    console.log(`✅ Alert dikirim ke server ${guildId}`);
+    console.log(`✅ Alert dikirim ke channel ${channel.name} (${channelId})`);
   }
 }
 
