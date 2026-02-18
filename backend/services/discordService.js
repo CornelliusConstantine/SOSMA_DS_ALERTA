@@ -2,7 +2,6 @@ const { Client, GatewayIntentBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder
 const { handleFlyerCommand }     = require("./flyerCommand");
 const { handleSummarizeCommand } = require("./summarizeCommand");
 const { handleSetupCommand, getAlertChannelId, getAllAlertChannels } = require("./setupCommand");
-// ⚠️ Sesuaikan path di atas dengan struktur folder project kamu
 
 const client = new Client({
   intents: [
@@ -43,9 +42,7 @@ client.on("messageCreate", async (message) => {
 
 client.login(process.env.DISCORD_TOKEN);
 
-// =====================
-// COLOR & EMOJI MAP
-// =====================
+// COLOR & EMOJI MAP for message
 const colorMap = {
   banjir    : 0x3498db,
   gempa     : 0xe67e22,
@@ -74,11 +71,10 @@ function isAboveThreshold(terdampak, threshold = 200) {
   return num >= threshold;
 }
 
-// =====================
 // SEND DISASTER ALERT
 // Baca channel dari botConfig.json (via getAlertChannelId())
 // Baca semua channel dari botConfig.json — kirim ke semua server yang sudah !setup
-// =====================
+
 async function sendDisasterAlert(article) {
   if (!isReady) {
     await new Promise(r => setTimeout(r, 3000));
@@ -87,8 +83,12 @@ async function sendDisasterAlert(article) {
   const allChannels = getAllAlertChannels();
   const channelEntries = Object.entries(allChannels);
 
-  if (channelEntries.length === 0) {
-    console.warn("⚠️ Belum ada server yang menjalankan !setup. Alert tidak dikirim.");
+  // fallback ke .env jika belum ada server yang setup
+  if (channelEntries.length === 0 && process.env.DISCORD_CHANNEL_ID) {
+    channelEntries.push(["env_fallback", process.env.DISCORD_CHANNEL_ID]);
+    console.log("⚠️ Menggunakan DISCORD_CHANNEL_ID dari .env sebagai fallback");
+  } else if (channelEntries.length === 0) {
+    console.warn("⚠️ Belum ada server yang menjalankan !setup dan DISCORD_CHANNEL_ID tidak diset. Alert tidak dikirim.");
     return;
   }
 
@@ -137,7 +137,8 @@ async function sendDisasterAlert(article) {
       .setURL(article.link)
   );
 
-  // Kirim ke semua server yang sudah di-setup
+  // Kirim ke semua server yang sudah !setup
+
   for (const [guildId, channelId] of channelEntries) {
     const channel = await client.channels.fetch(channelId).catch(() => null);
     if (!channel) {

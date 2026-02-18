@@ -4,7 +4,7 @@ const { sendDisasterAlert } = require("../services/discordService");
 const { analyzeArticle } = require("../services/groqFilter");
 const { loadSentArticles, saveSentArticles } = require("./sentArticlesStore");
 
-// Load dari file saat bot start
+// load dari file saat bot start
 const sentArticles = loadSentArticles();
 let intervalMinutes = 15;
 

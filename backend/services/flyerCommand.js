@@ -9,9 +9,8 @@ const {
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
-// =====================
-// DOWNLOAD GAMBAR DARI URL
-// =====================
+// FUNCTION DOWNLOAD GAMBAR 
+
 async function downloadImage(url) {
   try {
     const response = await axios.get(url, {
@@ -35,9 +34,8 @@ async function downloadImage(url) {
   }
 }
 
-// =====================
-// SCRAPE ARTIKEL DARI URL
-// =====================
+// SCRAPE ARTIKEL DARI URL RSS
+
 async function scrapeArticle(url) {
   try {
     const { data } = await axios.get(url, {
@@ -62,7 +60,8 @@ async function scrapeArticle(url) {
       content = $("p").map((_, el) => $(el).text().trim()).get().join(" ");
     }
 
-    // Ambil URL gambar berita — filter ketat, buang logo/icon/thumbnail
+    // Ambil URL gambar berita + filtering
+
     const images = [];
     $("img").each((_, el) => {
       const src = $(el).attr("src") || $(el).attr("data-src") || $(el).attr("data-lazy-src") || "";
@@ -95,17 +94,16 @@ async function scrapeArticle(url) {
   }
 }
 
-// =====================
 // CARI ARTIKEL TERKAIT DARI RSS
 // Hanya ambil artikel yang mengandung jenis bencana DAN lokasi yang sama
-// =====================
+
 async function findRelatedArticles(disasterType, locationKeywords, excludeUrl, maxArticles = 4) {
   const articles = await fetchAllFeeds();
 
   const disasterLower = disasterType.toLowerCase();
   const locationLower = locationKeywords.map(k => k.toLowerCase());
 
-  // Kata-kata yang TIDAK BOLEH jadi lokasi keyword (terlalu umum)
+  // kata-kata yang TIDAK BOLEH jadi lokasi keyword 
   const stopLocationWords = new Set([
     "bencana", "warga", "desa", "kota", "rumah", "jalan", "korban",
     "kepala", "keluarga", "jiwa", "orang", "meter", "titik", "daerah"
@@ -128,9 +126,8 @@ async function findRelatedArticles(disasterType, locationKeywords, excludeUrl, m
     .slice(0, maxArticles);
 }
 
-// =====================
 // GENERATE DRAFT VIA GROQ
-// =====================
+
 async function generateDraft(mainArticle, relatedArticles, scrapedContent) {
   const relatedContext = relatedArticles.length > 0
     ? relatedArticles
@@ -259,7 +256,7 @@ FORMAT JSON (jawab HANYA dengan JSON ini, tanpa teks lain di luar JSON):
 
   const raw = completion.choices[0]?.message?.content?.trim();
 
-  // Ekstrak JSON — Groq kadang nulis teks sebelum atau sesudah JSON
+  // Memastikan Groq Ekstrak JSON
   
   const jsonMatch = raw.match(/\{[\s\S]*\}/);
   if (!jsonMatch) {
@@ -269,7 +266,7 @@ FORMAT JSON (jawab HANYA dengan JSON ini, tanpa teks lain di luar JSON):
 
   const parsed = JSON.parse(jsonMatch[0]);
 
-  // Bersihkan ** markdown dari semua field teks — karna Groq kadang return bold markdown
+  // Bersihkan ** markdown
   function stripMarkdown(str) {
     if (typeof str !== "string") return str;
     return str.replace(/\*\*/g, "").replace(/\*/g, "").trim();
@@ -284,10 +281,9 @@ FORMAT JSON (jawab HANYA dengan JSON ini, tanpa teks lain di luar JSON):
   return parsed;
 }
 
-// =====================
 // BUAT FILE .DOCX
-// Format mengikuti contoh draft BEM UNTAR
-// =====================
+// Format mengikuti contoh draft
+
 async function buildDocx(draft, mainArticle, relatedArticles, articleImages) {
   // Render teks dengan bold pada kata-kata penting
   function renderWithBold(text, kataPenting) {
@@ -323,7 +319,7 @@ async function buildDocx(draft, mainArticle, relatedArticles, articleImages) {
     return runs;
   }
 
-  // Download semua gambar secara paralel
+  // download semua gambar secara paralel
   const imageResults = await Promise.all(
     (articleImages || []).map(url => downloadImage(url))
   );
@@ -337,7 +333,7 @@ async function buildDocx(draft, mainArticle, relatedArticles, articleImages) {
     .filter(Boolean)
     .filter((link, idx, arr) => arr.indexOf(link) === idx);
 
-  // Buat paragraf gambar + link untuk setiap referensi foto
+  // buat paragraf gambar + link untuk setiap referensi foto
   const fotoChildren = [];
   for (let i = 0; i < linkList.length; i++) {
     const img = validImages[i];
@@ -356,7 +352,7 @@ async function buildDocx(draft, mainArticle, relatedArticles, articleImages) {
         spacing: { before: 0, after: 80 }
       })
     );
-    // Kalau ada gambar yang berhasil didownload, embed gambarnya
+    // kalau ada gambar yang berhasil didownload, embed gambarnya
     if (img) {
       fotoChildren.push(
         new Paragraph({
@@ -389,7 +385,7 @@ async function buildDocx(draft, mainArticle, relatedArticles, articleImages) {
       },
       children: [
 
-        // ── JUDUL ──
+        // JUDUL 
         new Paragraph({
           children: [
             new TextRun({ text: "Judul: " + draft.judul, bold: true, size: 28, font: "Times New Roman" })
@@ -397,7 +393,7 @@ async function buildDocx(draft, mainArticle, relatedArticles, articleImages) {
           spacing: { before: 0, after: 240 }
         }),
 
-        // ── LABEL SUB JUDUL ──
+        // SUB JUDUL
         new Paragraph({
           children: [
             new TextRun({ text: "Sub Judul:", bold: true, size: 24, font: "Times New Roman" })
@@ -405,7 +401,7 @@ async function buildDocx(draft, mainArticle, relatedArticles, articleImages) {
           spacing: { before: 120, after: 80 }
         }),
 
-        // ── ISI SUB JUDUL (highlight kuning) ──
+        // ISI SUB JUDUL 
         ...(draft.subjudul_pilihan || []).map((s, i) =>
           new Paragraph({
             children: [
@@ -415,7 +411,7 @@ async function buildDocx(draft, mainArticle, relatedArticles, articleImages) {
           })
         ),
 
-        // ── LABEL ISI ──
+        // LABEL ISI 
         new Paragraph({
           children: [
             new TextRun({ text: "Isi:", bold: true, size: 24, font: "Times New Roman" })
@@ -423,21 +419,21 @@ async function buildDocx(draft, mainArticle, relatedArticles, articleImages) {
           spacing: { before: 240, after: 80 }
         }),
 
-        // ── PARAGRAF 1: BELASUNGKAWA ──
+        // PARAGRAF 1: BELASUNGKAWA
         new Paragraph({
           children: renderWithBold(draft.paragraf_belasungkawa, draft.kata_tebal),
           spacing: { before: 0, after: 200 },
           alignment: AlignmentType.JUSTIFIED
         }),
 
-        // ── PARAGRAF 2: KRONOLOGI & DAMPAK ──
+        // PARAGRAF 2: KRONOLOGI & DAMPAK
         new Paragraph({
           children: renderWithBold(draft.paragraf_kronologi, draft.kata_tebal),
           spacing: { before: 0, after: 240 },
           alignment: AlignmentType.JUSTIFIED
         }),
 
-        // ── PLATFORM ──
+        // PLATFORM
         new Paragraph({
           children: [
             new TextRun({ text: "Platform: ", bold: true, size: 24, font: "Times New Roman" }),
@@ -446,7 +442,7 @@ async function buildDocx(draft, mainArticle, relatedArticles, articleImages) {
           spacing: { before: 120, after: 240 }
         }),
 
-        // ── LABEL REFERENSI FOTO ──
+        // LABEL REFERENSI FOTO
         new Paragraph({
           children: [
             new TextRun({ text: "Referensi Foto:", bold: true, size: 24, font: "Times New Roman" })
@@ -454,7 +450,7 @@ async function buildDocx(draft, mainArticle, relatedArticles, articleImages) {
           spacing: { before: 120, after: 120 }
         }),
 
-        // ── LINK + GAMBAR ──
+        // LINK + GAMBAR REFERENSI FOTO
         ...fotoChildren,
 
       ]
@@ -464,10 +460,8 @@ async function buildDocx(draft, mainArticle, relatedArticles, articleImages) {
   return await Packer.toBuffer(doc);
 }
 
-// =====================
 // MAIN HANDLER
 // Trigger: reply pesan alert bot + ketik !flyer
-// =====================
 
 async function handleFlyerCommand(message) {
   const referenced = message.reference
@@ -484,8 +478,9 @@ async function handleFlyerCommand(message) {
 
   let embed = referenced.embeds?.[0];
 
-  // Kalau tidak ada embed, naik terus sampai ketemu embed (max 3 level)
-  // Ini diperlukan karena: Alert → user !summarize → bot summary → user !flyer
+  // kalau tidak ada embed, naik terus sampai ketemu embed (max 3 level)
+  // ini  karena: Alert → user !summarize → bot summary → user !flyer
+  
   if (!embed) {
     let current = referenced;
     for (let i = 0; i < 3; i++) {
@@ -511,10 +506,10 @@ async function handleFlyerCommand(message) {
   const statusMsg = await message.reply("🔍 Mengambil konten artikel lengkap...");
 
   try {
-    // Step 1: Scrape artikel
+    // step 1: scrape artikel
     const { content: scrapedContent, images: articleImages } = await scrapeArticle(articleUrl);
 
-    // Step 2: Buat keyword dari judul untuk cari artikel terkait
+    // Step 2: buat keyword dari judul untuk cari artikel terkait
     const stopWords = new Set([
       "di", "dan", "yang", "ke", "dari", "dengan", "untuk", "pada",
       "akibat", "karena", "oleh", "hingga", "serta", "atau", "ini",
@@ -528,14 +523,14 @@ async function handleFlyerCommand(message) {
 
     await statusMsg.edit("📰 Mencari artikel terkait dari RSS feeds...");
 
-    // Step 3: Cari artikel terkait
-    // Ambil jenis bencana dari embed field untuk filter yang lebih akurat
+    // step 3: Cari artikel terkait
+    // ambil jenis bencana dari embed field untuk filter yang lebih akurat
     const disasterType = embed.fields?.find(f => f.name.includes("Jenis"))?.value?.toLowerCase() || "";
     const relatedArticles = await findRelatedArticles(disasterType, keywords, articleUrl);
 
     await statusMsg.edit(`✅ ${relatedArticles.length > 0 ? `Ditemukan ${relatedArticles.length} artikel terkait.` : "Tidak ada artikel terkait."} Generating draft...`);
 
-    // Step 4: Generate draft via Groq
+    // step 4: Generate draft via Groq
     const mainArticle = {
       title: articleTitle,
       source: articleSource,
@@ -550,11 +545,11 @@ async function handleFlyerCommand(message) {
 
     const draft = await generateDraft(mainArticle, relatedArticles, scrapedContent);
 
-    // Step 5: Build .docx
+    // step 5: build .docx
     await statusMsg.edit("📄 Mengunduh gambar dan membuat file dokumen...")
     const docBuffer = await buildDocx(draft, mainArticle, relatedArticles, articleImages);
 
-    // Step 6: Kirim ke Discord
+    // step 6: Kirim ke Discord
     const filename = `draft_flyer_${draft.judul
       .replace(/^PRAY FOR /, "")
       .replace(/\s+/g, "_")

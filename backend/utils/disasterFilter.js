@@ -35,7 +35,7 @@ function extractCity(text) {
   return null;
 }
 
-// Keyword yang HARUS ada → menandakan benar-benar kejadian bencana
+// Keyword yang HARUS ada
 const disasterTriggers = {
   banjir: [
     "banjir merendam", "banjir menggenangi", "banjir menerjang",
@@ -88,45 +88,45 @@ const disasterTriggers = {
 
 // Keyword yang langsung EXCLUDE artikel → pasti bukan berita bencana
 const excludeKeywords = [
-  // Konteks non-bencana / bisnis
+  // konteks non-bencana / bisnis
   "cuan", "untung", "keuntungan", "omzet", "penjualan",
   "harga naik", "harga turun", "bisnis", "investasi", "saham",
   "ekspor", "impor", "pedagang", "lapak",
 
-  // Berita profil / orang
+  // berita profil / orang
   "profil", "biografi", "biodata", "perjalanan karier",
   "mundur", "pensiun", "dilantik", "ajukan pensiun", "resign",
   "sosok", "siapa", "kenali", "tokoh",
 
-  // Berita budaya / hiburan / hari besar
+  // berita budaya / hiburan / hari besar
   "jelang imlek", "jelang lebaran", "jelang ramadhan", "jelang natal",
   "festival", "konser", "film", "wisata", "liburan", "mudik",
   "tradisi", "budaya", "perayaan",
 
-  // Berita olahraga
+  // berita olahraga
   "pertandingan", "skor", "gol", "liga", "klasemen", "transfer pemain",
 
-  // Konteks kiasan / non-literal
+  // konteks kiasan / non-literal
   "banjir dukungan", "banjir hadiah", "banjir order", "banjir rezeki",
   "banjir peminat", "banjir penonton", "banjir komentar",
   "banjir cuan", "banjir promo", "banjir kritik", "banjir pujian",
   "panas dingin", "angin segar", "angin perubahan", "api semangat",
   "gempa politik", "guncangan politik",
 
-  // Berita skala kecil / human interest
+  // berita skala kecil / human interest
   "nestapa", "kisah", "pilu", "mengharukan", "haru",
   "tabungan hangus", "harta benda ludes",
   "1 rumah", "satu rumah", "sebuah rumah",
   "dapur terbakar", "kamar terbakar", "lapak terbakar",
 
-  // Berita sejarah / masa lalu
+  // berita sejarah / masa lalu
   "tahun lalu", "tahun silam", "pada masa", "pernah terjadi",
   "tercatat dalam sejarah", "kilas balik", "flashback",
   "peristiwa", "hari ini dalam sejarah", "kesaksian warga rasakan",
   "352 tahun", "ratusan tahun", "puluhan tahun lalu",
   "mengenang bencana", "bencana terbesar", "bencana terparah",
 
-  // Berita sejarah / masa lalu
+  // berita sejarah / masa lalu
   "tips menghadapi", "cara menghindari", "panduan",
   "sejarah", "mengenang", "peringatan hari",
   "analisis", "opini", "kolom", "tajuk",
@@ -134,12 +134,12 @@ const excludeKeywords = [
   "prediksi", "proyeksi", "potensi bencana",
   "waspada", "imbauan", "himbauan", "siaga",
 
-  // Berita hukum / investigasi
+  // berita hukum / investigasi
   "periksa saksi", "pemeriksaan saksi", "sidang",
   "tersangka", "ditangkap", "ditahan", "divonis",
   "gugatan", "laporan polisi", "penyelidikan",
 
-  // Berita pasca bencana / tindak lanjut
+  // berita pasca bencana / tindak lanjut
   "tutup operasi", "operasi pencarian ditutup", "resmi ditutup",
   "pasca bencana", "pascabencana", "setelah bencana",
   "pemulihan", "rehabilitasi", "rekonstruksi", "relokasi",
@@ -150,12 +150,12 @@ const excludeKeywords = [
   "pencemaran", "tercemar", "limbah",
   "huntara", "hunian sementara", "rumah relokasi",
 
-  // Berita cuaca / peringatan (bukan kejadian)
+  // berita cuaca / peringatan (bukan kejadian)
   "bmkg keluarkan", "bmkg peringatkan", "bmkg imbau",
   "cuaca ekstrem diprediksi", "berpotensi banjir", "rawan longsor",
   "peringatan dini",
 
-  // Kunjungan pejabat
+  // kunjungan pejabat
   "tinjau bencana", "meninjau lokasi", "ketua mpr", 
   "presiden tinjau", "menteri tinjau", "gubernur tinjau",
   "bupati tinjau", "wali kota tinjau",
@@ -167,11 +167,11 @@ function classifyArticles(articles) {
     .map(article => {
       const text = (article.title + " " + article.content).toLowerCase();
 
-      // Langsung buang kalau ada keyword exclude
+      // langsung buang kalau ada keyword exclude
       const isExcluded = excludeKeywords.some(word => text.includes(word));
       if (isExcluded) return null;
 
-      // Cek apakah ada trigger bencana yang spesifik
+      // cek apakah ada trigger bencana yang spesifik
       let disasterType = null;
 
       for (const [type, triggers] of Object.entries(disasterTriggers)) {
@@ -182,10 +182,10 @@ function classifyArticles(articles) {
         }
       }
 
-      // Kalau tidak ada trigger spesifik, buang artikel
+      // kalau tidak ada trigger spesifik, buang artikel
       if (!disasterType) return null;
 
-      // Cek lokasi
+      // cek lokasi
       const isJakarta = jakartaKeywords.some(word => text.includes(word));
       const cityName = extractCity(text);
 

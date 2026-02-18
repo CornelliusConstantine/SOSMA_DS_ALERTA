@@ -11,7 +11,7 @@ const parser = new Parser({
 const sources = require("../config/sources");
 
 function extractImage(item) {
-  // Coba ambil gambar dari berbagai field RSS
+  // coba ambil gambar dari berbagai field RSS
   if (item.mediaContent && item.mediaContent.$) {
     return item.mediaContent.$.url || null;
   }
@@ -21,7 +21,7 @@ function extractImage(item) {
   if (item.enclosure && item.enclosure.url) {
     return item.enclosure.url || null;
   }
-  // Coba extract dari content HTML
+  // coba extract dari content HTML
   if (item.content) {
     const match = item.content.match(/<img[^>]+src="([^">]+)"/);
     if (match) return match[1];
@@ -42,7 +42,7 @@ async function fetchAllFeeds() {
         link: item.link,
         pubDate: item.pubDate,
         source: source.name,
-        image: extractImage(item) // ← tambah field gambar
+        image: extractImage(item) // field gambar
       }));
 
       allArticles = allArticles.concat(formatted);

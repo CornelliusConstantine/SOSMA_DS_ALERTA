@@ -63,7 +63,7 @@ Jawab HANYA dengan JSON berikut, tanpa teks lain:
     const raw = completion.choices[0]?.message?.content?.trim();
     console.log(`🤖 Groq response: ${raw}`);
 
-    // Parse JSON response
+    // parse JSON response
     const clean = raw.replace(/```json|```/g, "").trim();
     const result = JSON.parse(clean);
 
@@ -78,7 +78,7 @@ Jawab HANYA dengan JSON berikut, tanpa teks lain:
 
   } catch (err) {
     console.error("❌ Groq error:", err.message);
-    // Kalau error, loloskan artikel tanpa data dampak
+    // kalau error, loloskan artikel tanpa data dampak
     return {
       isDisaster: true,
       impact: { terdampak: null, korban: null, pengungsi: null }

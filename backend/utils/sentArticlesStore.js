@@ -3,7 +3,7 @@ const path = require("path");
 
 const FILE_PATH = path.join(__dirname, "../../data/sentArticles.json");
 
-// Load artikel yang sudah dikirim dari file
+// load artikel yang sudah dikirim dari file
 function loadSentArticles() {
   try {
     if (!fs.existsSync(FILE_PATH)) {
@@ -20,10 +20,10 @@ function loadSentArticles() {
   }
 }
 
-// Simpan sentArticles ke file
+// simpan sentArticles ke file
 function saveSentArticles(sentArticles) {
   try {
-    // Buat folder data kalau belum ada
+    // buat folder data kalau belum ada
     const dir = path.dirname(FILE_PATH);
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });

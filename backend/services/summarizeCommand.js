@@ -13,9 +13,8 @@ const disasterEmoji = {
   kekeringan: "🏜️",
 };
 
-// =====================
 // SCRAPE ARTIKEL
-// =====================
+
 async function scrapeArticle(url) {
   try {
     const { data } = await axios.get(url, {
@@ -47,9 +46,8 @@ async function scrapeArticle(url) {
   }
 }
 
-// =====================
 // GENERATE RINGKASAN VIA GROQ
-// =====================
+
 async function generateSummary(article, scrapedContent) {
   const prompt = `Kamu adalah analis bencana alam yang bertugas meringkas artikel berita bencana secara akurat dan singkat.
 
@@ -95,9 +93,7 @@ Aturan:
   return JSON.parse(jsonMatch[0]);
 }
 
-// =====================
 // FORMAT OUTPUT DISCORD
-// =====================
 
 function formatSummary(summary, article) {
   const emoji = disasterEmoji[summary.jenis] || "⚠️";
@@ -122,7 +118,7 @@ function formatSummary(summary, article) {
   if (val(summary.terdampak)) lines.push(`Terdampak  : ${summary.terdampak}`);
   if (val(summary.pengungsi)) lines.push(`Mengungsi  : ${summary.pengungsi}`);
 
-  // Korban & luka — hanya tampilkan kalau ada data (bukan null)
+  // korban & luka — hanya tampilkan kalau ada data
   if (val(summary.korban_jiwa)) lines.push(`Korban     : ${summary.korban_jiwa}`);
   if (val(summary.luka))        lines.push(`Luka       : ${summary.luka}`);
   if (val(summary.kerusakan))   lines.push(`Kerusakan  : ${summary.kerusakan}`);
@@ -141,7 +137,7 @@ function formatSummary(summary, article) {
 
   lines.push(``);
   lines.push(`Sumber : ${article.source}`);
-  // Pakai <link> biar Discord tidak embed preview
+  // <link> agar Discord tidak embed preview
   lines.push(`Link   : <${article.link}>`);
   lines.push(``);
   lines.push(`*Perlu dibuat flyer? Reply pesan ini dengan \`!flyer\`*`);
@@ -149,10 +145,9 @@ function formatSummary(summary, article) {
   return lines.join("\n");
 }
 
-// =====================
 // MAIN HANDLER
 // Trigger: reply pesan alert bot + ketik !summarize
-// =====================
+
 async function handleSummarizeCommand(message) {
   const referenced = message.reference
     ? await message.channel.messages.fetch(message.reference.messageId).catch(() => null)
