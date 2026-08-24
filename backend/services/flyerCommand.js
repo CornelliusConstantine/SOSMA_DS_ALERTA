@@ -1,4 +1,4 @@
-const Groq = require("groq-sdk");
+const { generateJson } = require("../utils/aiProvider");
 const axios = require("axios");
 const cheerio = require("cheerio");
 const { fetchAllFeeds } = require("../services/rssService");
@@ -6,8 +6,6 @@ const {
   Document, Packer, Paragraph, TextRun,
   AlignmentType, UnderlineType, ImageRun
 } = require("docx");
-
-const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
 // FUNCTION DOWNLOAD GAMBAR 
 
@@ -247,25 +245,7 @@ FORMAT JSON (jawab HANYA dengan JSON ini, tanpa teks lain di luar JSON):
   "link_relevan": ["hanya link yang benar-benar membahas bencana ini"]
 }`;
 
-  const completion = await groq.chat.completions.create({
-    messages: [{ role: "user", content: prompt }],
-    model: "llama-3.3-70b-versatile",
-    response_format: { type: "json_object" },
-    max_tokens: 2000,
-    temperature: 0.1
-  });
-
-  const raw = completion.choices[0]?.message?.content?.trim();
-
-  // Memastikan Groq Ekstrak JSON
-  
-  const jsonMatch = raw.match(/\{[\s\S]*\}/);
-  if (!jsonMatch) {
-    console.error("❌ Groq tidak return JSON valid:\n", raw);
-    throw new Error("Response Groq bukan JSON yang valid");
-  }
-
-  const parsed = JSON.parse(jsonMatch[0]);
+  const parsed = await generateJson(prompt, { temperature: 0.1, maxTokens: 2000 });
 
   // Bersihkan ** markdown
   function stripMarkdown(str) {

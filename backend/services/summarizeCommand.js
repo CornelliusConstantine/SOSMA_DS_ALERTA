@@ -1,8 +1,6 @@
-const Groq = require("groq-sdk");
+const { generateJson } = require("../utils/aiProvider");
 const axios = require("axios");
 const cheerio = require("cheerio");
-
-const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
 const disasterEmoji = {
   banjir: "🌊",
@@ -46,7 +44,7 @@ async function scrapeArticle(url) {
   }
 }
 
-// GENERATE RINGKASAN VIA GROQ
+// GENERATE RINGKASAN VIA AI PROVIDER
 
 async function generateSummary(article, scrapedContent) {
   const prompt = `Kamu adalah analis bencana alam yang bertugas meringkas artikel berita bencana secara akurat dan singkat.
@@ -79,19 +77,7 @@ Aturan:
 - Jangan singkat nama tempat. Tulis lengkap selalu.
 - Angka pakai titik sebagai pemisah ribuan: 19.847 bukan 19847.`;
 
-  const completion = await groq.chat.completions.create({
-    messages: [{ role: "user", content: prompt }],
-    model: "llama-3.3-70b-versatile",
-    response_format: { type: "json_object" },
-    max_tokens: 1500,
-    temperature: 0.1
-  });
-
-  const raw = completion.choices[0]?.message?.content?.trim();
-  const jsonMatch = raw.match(/\{[\s\S]*\}/);
-  if (!jsonMatch) throw new Error("Groq tidak return JSON valid");
-
-  return JSON.parse(jsonMatch[0]);
+  return await generateJson(prompt, { temperature: 0.1, maxTokens: 1500 });
 }
 
 // FORMAT OUTPUT DISCORD

@@ -1,8 +1,4 @@
-const Groq = require("groq-sdk");
-
-const groq = new Groq({
-  apiKey: process.env.GROQ_API_KEY
-});
+const { generateJson } = require("../utils/aiProvider");
 
 async function analyzeArticle(article) {
   const prompt = `Kamu adalah analis berita bencana alam Indonesia yang sangat ketat.
@@ -53,20 +49,7 @@ Jawab HANYA dengan JSON berikut, tanpa teks lain:
 }`;
 
   try {
-    const completion = await groq.chat.completions.create({
-      messages: [{ role: "user", content: prompt }],
-      model: "llama-3.3-70b-versatile",
-      response_format: { type: "json_object" },
-      max_tokens: 300,
-      temperature: 0
-    });
-
-    const raw = completion.choices[0]?.message?.content?.trim();
-    console.log(`🤖 Groq response: ${raw}`);
-
-    // parse JSON response
-    const clean = raw.replace(/```json|```/g, "").trim();
-    const result = JSON.parse(clean);
+    const result = await generateJson(prompt, { temperature: 0, maxTokens: 300 });
 
     return {
       isDisaster: result.isDisaster === true,
@@ -78,7 +61,7 @@ Jawab HANYA dengan JSON berikut, tanpa teks lain:
     };
 
   } catch (err) {
-    console.error("❌ Groq error:", err.message);
+    console.error("❌ AI Filter error:", err.message);
     // kalau error, loloskan artikel tanpa data dampak
     return {
       isDisaster: true,
