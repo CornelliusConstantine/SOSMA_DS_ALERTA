@@ -22,7 +22,10 @@ async function generateJson(prompt, options = {}) {
       const groq = new Groq({ apiKey: groqKey });
       const groqModels = options.model && !options.model.includes("gemini")
         ? [options.model]
-        : ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "llama-3.1-8b-instant"];
+        : ["llama-3.1-8b-instant", "llama-3.3-70b-versatile", "openai/gpt-oss-20b", "openai/gpt-oss-120b"];
+
+      // Naikkan token maks untuk Groq agar tidak terpotong saat validasi JSON
+      const groqMaxTokens = Math.max(options.maxTokens || 1000, 2048);
 
       for (const modelName of groqModels) {
         try {
@@ -30,7 +33,7 @@ async function generateJson(prompt, options = {}) {
             messages: [{ role: "user", content: prompt }],
             model: modelName,
             response_format: { type: "json_object" },
-            max_tokens: options.maxTokens || 1000,
+            max_tokens: groqMaxTokens,
             temperature: options.temperature ?? 0.1
           });
 
@@ -39,7 +42,14 @@ async function generateJson(prompt, options = {}) {
           if (match) return JSON.parse(match[0]);
         } catch (err) {
           const msg = err.message || "";
-          if (msg.includes("404") || msg.includes("model_not_found") || msg.includes("decommissioned")) {
+          if (
+            msg.includes("404") ||
+            msg.includes("model_not_found") ||
+            msg.includes("decommissioned") ||
+            msg.includes("json_validate_failed") ||
+            msg.includes("max completion tokens")
+          ) {
+            console.warn(`⚠️ Groq (${modelName}) gagal JSON validation/tokens. Mencoba model alternatif...`);
             continue;
           }
           throw err;
