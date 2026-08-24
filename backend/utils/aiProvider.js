@@ -24,22 +24,26 @@ async function generateJson(prompt, options = {}) {
         ? [options.model]
         : ["llama-3.1-8b-instant", "llama-3.3-70b-versatile", "openai/gpt-oss-20b", "openai/gpt-oss-120b"];
 
-      // Naikkan token maks untuk Groq agar tidak terpotong saat validasi JSON
       const groqMaxTokens = Math.max(options.maxTokens || 1000, 2048);
 
       for (const modelName of groqModels) {
         try {
           const completion = await groq.chat.completions.create({
-            messages: [{ role: "user", content: prompt }],
+            messages: [
+              { role: "system", content: "You are a specialized JSON assistant. Always respond ONLY with valid raw JSON." },
+              { role: "user", content: prompt }
+            ],
             model: modelName,
-            response_format: { type: "json_object" },
             max_tokens: groqMaxTokens,
             temperature: options.temperature ?? 0.1
           });
 
           const raw = completion.choices[0]?.message?.content?.trim() || "";
           const match = raw.match(/\{[\s\S]*\}/);
-          if (match) return JSON.parse(match[0]);
+          if (match) {
+            const cleanText = match[0].replace(/```json|```/g, "").trim();
+            return JSON.parse(cleanText);
+          }
         } catch (err) {
           const msg = err.message || "";
           if (
@@ -49,7 +53,7 @@ async function generateJson(prompt, options = {}) {
             msg.includes("json_validate_failed") ||
             msg.includes("max completion tokens")
           ) {
-            console.warn(`⚠️ Groq (${modelName}) gagal JSON validation/tokens. Mencoba model alternatif...`);
+            console.warn(`⚠️ Groq (${modelName}) warning: ${msg.slice(0, 80)}. Mencoba model Groq berikutnya...`);
             continue;
           }
           throw err;
