@@ -16,7 +16,7 @@ const disasterEmoji = {
 async function scrapeArticle(url) {
   try {
     const { data } = await axios.get(url, {
-      timeout: 8000,
+      timeout: 3000,
       headers: { "User-Agent": "Mozilla/5.0" }
     });
     const $ = cheerio.load(data);

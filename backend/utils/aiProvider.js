@@ -1,84 +1,97 @@
 const { GoogleGenerativeAI } = require("@google/generative-ai");
+const Groq = require("groq-sdk");
 
-/**
- * Helper sleep function for retry delays
- */
 function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 /**
- * Utility untuk menghasilkan JSON menggunakan Google Gemini API.
- * Dilengkapi dengan:
- * 1. Model Rotation (gemini-2.5-flash-lite -> gemini-2.5-flash -> gemini-flash-latest) untuk membagi kuota 15 RPM.
- * 2. Automatic Quota Failover saat satu model mencapai limit 429.
+ * Utility cerdas penyedia AI (Groq & Gemini).
+ * Memungkinkan penggunaan Groq untuk Filter (kecepatan kilat & RPM tinggi) 
+ * dan Gemini untuk Summarize & Flyer.
  */
 async function generateJson(prompt, options = {}) {
   const geminiKey = process.env.GEMINI_API_KEY ? process.env.GEMINI_API_KEY.trim() : "";
+  const groqKey = process.env.GROQ_API_KEY ? process.env.GROQ_API_KEY.trim() : "";
 
-  if (!geminiKey) {
-    throw new Error("⚠️ GEMINI_API_KEY belum diisi di file .env! Dapatkan key gratis di https://aistudio.google.com/app/apikey");
-  }
+  const preferredProvider = options.provider || "auto";
 
-  const genAI = new GoogleGenerativeAI(geminiKey);
-  const modelsToTry = options.model 
-    ? [options.model] 
-    : ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite"];
+  // Opsi 1: Coba Groq jika diminta/ditentukan atau tersedia
+  if ((preferredProvider === "groq" || preferredProvider === "auto") && groqKey) {
+    try {
+      const groq = new Groq({ apiKey: groqKey });
+      const groqModels = options.model && !options.model.includes("gemini")
+        ? [options.model]
+        : ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "llama-3.1-8b-instant"];
 
-  let lastErr = null;
-
-  for (const modelName of modelsToTry) {
-    for (let attempt = 1; attempt <= 2; attempt++) {
-      try {
-        const model = genAI.getGenerativeModel({
-          model: modelName,
-          generationConfig: {
-            responseMimeType: "application/json",
-            temperature: options.temperature ?? 0.1
-          }
-        });
-
-        const result = await model.generateContent(prompt);
-        const text = result.response.text().trim();
-
+      for (const modelName of groqModels) {
         try {
-          return JSON.parse(text);
-        } catch (e) {
-          const match = text.match(/\{[\s\S]*\}/);
+          const completion = await groq.chat.completions.create({
+            messages: [{ role: "user", content: prompt }],
+            model: modelName,
+            response_format: { type: "json_object" },
+            max_tokens: options.maxTokens || 1000,
+            temperature: options.temperature ?? 0.1
+          });
+
+          const raw = completion.choices[0]?.message?.content?.trim() || "";
+          const match = raw.match(/\{[\s\S]*\}/);
           if (match) return JSON.parse(match[0]);
-          throw new Error("Response dari Gemini bukan JSON yang valid: " + text);
-        }
-
-      } catch (err) {
-        lastErr = err;
-        const msg = err.message || "";
-        
-        // 429 Rate Limit / Quota Exceeded -> Langsung switch ke model berikutnya (kuota terpisah)
-        if (msg.includes("429") || msg.includes("Quota exceeded") || msg.includes("ResourceExhausted")) {
-          console.warn(`⚠️ Kuota 15 RPM tercapai untuk ${modelName}. Mengalihkan ke model alternatif...`);
-          break; // Beralih langsung ke model selanjutnya
-        }
-
-        // 503 Server Busy -> Retry singkat
-        if (msg.includes("503") || msg.includes("high demand")) {
-          if (attempt < 2) {
-            console.warn(`⚠️ Gemini (${modelName}) 503 sibuk. Retrying dalam 2000ms...`);
-            await sleep(2000);
+        } catch (err) {
+          const msg = err.message || "";
+          if (msg.includes("404") || msg.includes("model_not_found") || msg.includes("decommissioned")) {
             continue;
           }
-          break;
+          throw err;
         }
-
-        if (msg.includes("404") || msg.includes("not found")) {
-          break;
-        }
-
-        throw err;
       }
+    } catch (err) {
+      if (preferredProvider === "groq" && !geminiKey) throw err;
+      console.warn("⚠️ Groq gagal, mengalihkan ke Gemini...", err.message);
     }
   }
 
-  throw lastErr;
+  // Opsi 2: Coba Gemini jika Groq tidak digunakan/gagal atau Gemini diutamakan
+  if (geminiKey) {
+    const genAI = new GoogleGenerativeAI(geminiKey);
+    const geminiModels = options.model && options.model.includes("gemini")
+      ? [options.model]
+      : ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-flash-latest"];
+
+    let lastErr = null;
+    for (const modelName of geminiModels) {
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+          const model = genAI.getGenerativeModel({
+            model: modelName,
+            generationConfig: {
+              responseMimeType: "application/json",
+              temperature: options.temperature ?? 0.1
+            }
+          });
+
+          const result = await model.generateContent(prompt);
+          const text = result.response.text().trim();
+          const match = text.match(/\{[\s\S]*\}/);
+          if (match) return JSON.parse(match[0]);
+
+        } catch (err) {
+          lastErr = err;
+          const msg = err.message || "";
+          if (msg.includes("429") || msg.includes("Quota exceeded")) break;
+          if (msg.includes("503") && attempt < 2) {
+            await sleep(1500);
+            continue;
+          }
+          if (msg.includes("404")) break;
+          throw err;
+        }
+      }
+    }
+    throw lastErr;
+  }
+
+  throw new Error("⚠️ Tidak ada API Key (GEMINI_API_KEY / GROQ_API_KEY) yang terdeteksi di file .env");
 }
 
 module.exports = { generateJson };

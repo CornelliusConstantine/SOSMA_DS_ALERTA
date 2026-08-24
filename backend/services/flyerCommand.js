@@ -13,7 +13,7 @@ async function downloadImage(url) {
   try {
     const response = await axios.get(url, {
       responseType: "arraybuffer",
-      timeout: 8000,
+      timeout: 3000,
       headers: { "User-Agent": "Mozilla/5.0" }
     });
     const contentType = response.headers["content-type"] || "image/jpeg";
@@ -37,7 +37,7 @@ async function downloadImage(url) {
 async function scrapeArticle(url) {
   try {
     const { data } = await axios.get(url, {
-      timeout: 8000,
+      timeout: 3000,
       headers: { "User-Agent": "Mozilla/5.0" }
     });
     const $ = cheerio.load(data);
@@ -96,7 +96,15 @@ async function scrapeArticle(url) {
 // Hanya ambil artikel yang mengandung jenis bencana DAN lokasi yang sama
 
 async function findRelatedArticles(disasterType, locationKeywords, excludeUrl, maxArticles = 4) {
-  const articles = await fetchAllFeeds();
+  let articles = [];
+  try {
+    articles = await Promise.race([
+      fetchAllFeeds(),
+      new Promise(resolve => setTimeout(() => resolve([]), 2500))
+    ]);
+  } catch {
+    articles = [];
+  }
 
   const disasterLower = disasterType.toLowerCase();
   const locationLower = locationKeywords.map(k => k.toLowerCase());
