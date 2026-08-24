@@ -81,8 +81,9 @@ Aturan:
 
   const completion = await groq.chat.completions.create({
     messages: [{ role: "user", content: prompt }],
-    model: "openai/gpt-oss-120b",
-    max_tokens: 600,
+    model: "llama-3.3-70b-versatile",
+    response_format: { type: "json_object" },
+    max_tokens: 1500,
     temperature: 0.1
   });
 

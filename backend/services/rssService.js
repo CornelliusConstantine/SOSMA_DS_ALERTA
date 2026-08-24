@@ -1,5 +1,7 @@
 const Parser = require("rss-parser");
 const parser = new Parser({
+  headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36" },
+  timeout: 10000,
   customFields: {
     item: [
       ["media:content", "mediaContent"],
@@ -48,7 +50,7 @@ async function fetchAllFeeds() {
       allArticles = allArticles.concat(formatted);
 
     } catch (err) {
-      console.error("RSS error from", source.name);
+      console.error(`⚠️ RSS error from ${source.name}:`, err.message);
     }
   }
 

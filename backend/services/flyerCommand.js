@@ -249,8 +249,9 @@ FORMAT JSON (jawab HANYA dengan JSON ini, tanpa teks lain di luar JSON):
 
   const completion = await groq.chat.completions.create({
     messages: [{ role: "user", content: prompt }],
-    model: "openai/gpt-oss-20b",
-    max_tokens: 1000,
+    model: "llama-3.3-70b-versatile",
+    response_format: { type: "json_object" },
+    max_tokens: 2000,
     temperature: 0.1
   });
 

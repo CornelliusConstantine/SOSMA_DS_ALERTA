@@ -55,8 +55,9 @@ Jawab HANYA dengan JSON berikut, tanpa teks lain:
   try {
     const completion = await groq.chat.completions.create({
       messages: [{ role: "user", content: prompt }],
-      model: "openai/gpt-oss-120b",
-      max_tokens: 150,
+      model: "llama-3.3-70b-versatile",
+      response_format: { type: "json_object" },
+      max_tokens: 300,
       temperature: 0
     });
 
