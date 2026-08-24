@@ -36,13 +36,14 @@ async function checkAndAlert() {
     let skippedCount = 0;
 
     for (const article of newArticles) {
-      console.log(`🤖 Analyzing with Groq: ${article.title}`);
+      console.log(`🤖 Analyzing with Gemini AI: ${article.title}`);
       const { isDisaster, impact } = await analyzeArticle(article);
 
       if (!isDisaster) {
         console.log(`⏭️  Skipped (bukan bencana aktif): ${article.title}`);
         sentArticles.add(article.link);
         skippedCount++;
+        await new Promise(r => setTimeout(r, 1500));
         continue;
       }
 

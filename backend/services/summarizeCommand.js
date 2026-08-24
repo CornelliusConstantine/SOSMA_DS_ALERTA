@@ -172,7 +172,7 @@ async function handleSummarizeCommand(message) {
   const articleSource = embed.fields?.find(f => f.name.includes("Sumber"))?.value || "";
   const articleContent = embed.description?.replace(/\.\.\.$/, "") || "";
 
-  const statusMsg = await message.reply("🔍 Menganalisis artikel...");
+  const statusMsg = await message.reply("🔍 Menganalisis artikel dengan AI...");
 
   try {
     const scrapedContent = await scrapeArticle(articleUrl);

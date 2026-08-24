@@ -124,7 +124,7 @@ async function findRelatedArticles(disasterType, locationKeywords, excludeUrl, m
     .slice(0, maxArticles);
 }
 
-// GENERATE DRAFT VIA GROQ
+// GENERATE DRAFT VIA GEMINI AI
 
 async function generateDraft(mainArticle, relatedArticles, scrapedContent) {
   const relatedContext = relatedArticles.length > 0
@@ -509,9 +509,9 @@ async function handleFlyerCommand(message) {
     const disasterType = embed.fields?.find(f => f.name.includes("Jenis"))?.value?.toLowerCase() || "";
     const relatedArticles = await findRelatedArticles(disasterType, keywords, articleUrl);
 
-    await statusMsg.edit(`✅ ${relatedArticles.length > 0 ? `Ditemukan ${relatedArticles.length} artikel terkait.` : "Tidak ada artikel terkait."} Generating draft...`);
+    await statusMsg.edit(`✅ ${relatedArticles.length > 0 ? `Ditemukan ${relatedArticles.length} artikel terkait.` : "Tidak ada artikel terkait."} Membuat draft flyer dengan AI...`);
 
-    // step 4: Generate draft via Groq
+    // step 4: Generate draft via Gemini AI
     const mainArticle = {
       title: articleTitle,
       source: articleSource,
