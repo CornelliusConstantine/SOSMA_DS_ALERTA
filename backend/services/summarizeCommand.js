@@ -199,4 +199,4 @@ async function handleSummarizeCommand(message) {
   }
 }
 
-module.exports = { handleSummarizeCommand };
+module.exports = { handleSummarizeCommand, generateSummary };

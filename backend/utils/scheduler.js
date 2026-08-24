@@ -1,7 +1,7 @@
 const { fetchAllFeeds } = require("../services/rssService");
 const { classifyArticles } = require("./disasterFilter");
 const { sendDisasterAlert } = require("../services/discordService");
-const { analyzeArticle } = require("../services/groqFilter");
+const { analyzeArticle } = require("../services/geminiFilter");
 const { loadSentArticles, saveSentArticles } = require("./sentArticlesStore");
 
 // load dari file saat bot start
