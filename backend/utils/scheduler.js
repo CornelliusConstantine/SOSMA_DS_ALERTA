@@ -32,10 +32,12 @@ async function checkAndAlert() {
       return;
     }
 
+    // Batasi maks 8 artikel per siklus agar tidak melebihi 15 RPM gratis Gemini
+    const batchToProcess = newArticles.slice(0, 8);
     let sentCount = 0;
     let skippedCount = 0;
 
-    for (const article of newArticles) {
+    for (const article of batchToProcess) {
       console.log(`🤖 Analyzing with Gemini AI: ${article.title}`);
       const { isDisaster, impact } = await analyzeArticle(article);
 
@@ -43,7 +45,7 @@ async function checkAndAlert() {
         console.log(`⏭️  Skipped (bukan bencana aktif): ${article.title}`);
         sentArticles.add(article.link);
         skippedCount++;
-        await new Promise(r => setTimeout(r, 1500));
+        await new Promise(r => setTimeout(r, 4500));
         continue;
       }
 
@@ -52,7 +54,7 @@ async function checkAndAlert() {
       console.log(`✅ Sent: ${article.title}`);
       sentCount++;
 
-      await new Promise(r => setTimeout(r, 3000));
+      await new Promise(r => setTimeout(r, 4500));
     }
 
     // 

@@ -10,8 +10,8 @@ function sleep(ms) {
 /**
  * Utility untuk menghasilkan JSON menggunakan Google Gemini API.
  * Dilengkapi dengan:
- * 1. Urutan model ringan & cepat (gemini-2.5-flash-lite) untuk meminimalisir rate-limit & 503.
- * 2. Automatic Retry dengan Exponential Backoff saat server Google sibuk (503 / 429).
+ * 1. Model Rotation (gemini-2.5-flash-lite -> gemini-2.5-flash -> gemini-flash-latest) untuk membagi kuota 15 RPM.
+ * 2. Automatic Quota Failover saat satu model mencapai limit 429.
  */
 async function generateJson(prompt, options = {}) {
   const geminiKey = process.env.GEMINI_API_KEY ? process.env.GEMINI_API_KEY.trim() : "";
@@ -23,13 +23,12 @@ async function generateJson(prompt, options = {}) {
   const genAI = new GoogleGenerativeAI(geminiKey);
   const modelsToTry = options.model 
     ? [options.model] 
-    : ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-3.5-flash-lite"];
+    : ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite"];
 
   let lastErr = null;
 
   for (const modelName of modelsToTry) {
-    // Retry hingga 3 kali per model jika terkena 503 / 429
-    for (let attempt = 1; attempt <= 3; attempt++) {
+    for (let attempt = 1; attempt <= 2; attempt++) {
       try {
         const model = genAI.getGenerativeModel({
           model: modelName,
@@ -53,22 +52,24 @@ async function generateJson(prompt, options = {}) {
       } catch (err) {
         lastErr = err;
         const msg = err.message || "";
-        const isRateLimitOrServerError = msg.includes("503") || msg.includes("429") || msg.includes("high demand") || msg.includes("ResourceExhausted");
         
-        if (isRateLimitOrServerError && attempt < 3) {
-          const delay = attempt * 2000; // 2s, 4s delay
-          console.warn(`⚠️ Gemini (${modelName}) sibuk/rate limit. Retrying (${attempt}/3) dalam ${delay}ms...`);
-          await sleep(delay);
-          continue;
+        // 429 Rate Limit / Quota Exceeded -> Langsung switch ke model berikutnya (kuota terpisah)
+        if (msg.includes("429") || msg.includes("Quota exceeded") || msg.includes("ResourceExhausted")) {
+          console.warn(`⚠️ Kuota 15 RPM tercapai untuk ${modelName}. Mengalihkan ke model alternatif...`);
+          break; // Beralih langsung ke model selanjutnya
         }
 
-        if (msg.includes("404") || msg.includes("not found")) {
-          // Model tidak tersedia untuk API key ini, coba model berikutnya
+        // 503 Server Busy -> Retry singkat
+        if (msg.includes("503") || msg.includes("high demand")) {
+          if (attempt < 2) {
+            console.warn(`⚠️ Gemini (${modelName}) 503 sibuk. Retrying dalam 2000ms...`);
+            await sleep(2000);
+            continue;
+          }
           break;
         }
 
-        if (isRateLimitOrServerError) {
-          console.warn(`⚠️ Model ${modelName} masih sibuk setelah 3x retry, beralih ke model alternatif...`);
+        if (msg.includes("404") || msg.includes("not found")) {
           break;
         }
 
