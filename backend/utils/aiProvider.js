@@ -22,7 +22,7 @@ async function generateJson(prompt, options = {}) {
       const groq = new Groq({ apiKey: groqKey });
       const groqModels = options.model && !options.model.includes("gemini")
         ? [options.model]
-        : ["llama-3.1-8b-instant", "llama-3.3-70b-versatile", "openai/gpt-oss-20b", "openai/gpt-oss-120b"];
+        : ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3.6-27b"];
 
       const groqMaxTokens = Math.max(options.maxTokens || 1000, 2048);
 
