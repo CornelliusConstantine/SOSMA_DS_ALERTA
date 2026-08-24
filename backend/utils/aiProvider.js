@@ -1,45 +1,34 @@
 const { GoogleGenerativeAI } = require("@google/generative-ai");
-const Groq = require("groq-sdk");
 
 /**
- * Utility untuk menghasilkan JSON dari LLM.
- * Menggunakan Google Gemini API (gemini-1.5-flash) jika GEMINI_API_KEY tersedia.
- * Fallback ke Groq (llama3-70b-8192) jika GROQ_API_KEY tersedia.
+ * Utility untuk menghasilkan JSON menggunakan Google Gemini API (gemini-1.5-flash).
  */
 async function generateJson(prompt, options = {}) {
-  const geminiKey = process.env.GEMINI_API_KEY;
-  const groqKey = process.env.GROQ_API_KEY;
+  const geminiKey = process.env.GEMINI_API_KEY ? process.env.GEMINI_API_KEY.trim() : "";
 
-  if (geminiKey) {
-    const genAI = new GoogleGenerativeAI(geminiKey);
-    const modelName = options.geminiModel || "gemini-1.5-flash";
-    const model = genAI.getGenerativeModel({
-      model: modelName,
-      generationConfig: {
-        responseMimeType: "application/json",
-        temperature: options.temperature ?? 0.1
-      }
-    });
+  if (!geminiKey) {
+    throw new Error("⚠️ GEMINI_API_KEY belum diisi di file .env! Dapatkan key gratis di https://aistudio.google.com/app/apikey");
+  }
 
-    const result = await model.generateContent(prompt);
-    const text = result.response.text().trim();
-    return JSON.parse(text);
-  } else if (groqKey) {
-    const groq = new Groq({ apiKey: groqKey });
-    const completion = await groq.chat.completions.create({
-      messages: [{ role: "user", content: prompt }],
-      model: options.groqModel || "llama3-70b-8192",
-      response_format: { type: "json_object" },
-      max_tokens: options.maxTokens || 2000,
+  const genAI = new GoogleGenerativeAI(geminiKey);
+  const modelName = options.model || "gemini-1.5-flash";
+  const model = genAI.getGenerativeModel({
+    model: modelName,
+    generationConfig: {
+      responseMimeType: "application/json",
       temperature: options.temperature ?? 0.1
-    });
+    }
+  });
 
-    const raw = completion.choices[0]?.message?.content?.trim();
-    const jsonMatch = raw.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) throw new Error("Response AI bukan JSON yang valid");
-    return JSON.parse(jsonMatch[0]);
-  } else {
-    throw new Error("API Key untuk Gemini (GEMINI_API_KEY) atau Groq (GROQ_API_KEY) tidak ditemukan di file .env");
+  const result = await model.generateContent(prompt);
+  const text = result.response.text().trim();
+  
+  try {
+    return JSON.parse(text);
+  } catch (err) {
+    const match = text.match(/\{[\s\S]*\}/);
+    if (match) return JSON.parse(match[0]);
+    throw new Error("Response dari Gemini bukan JSON yang valid: " + text);
   }
 }
 
